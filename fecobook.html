@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mini Facebook</title>
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --card: #ffffff;
+            --text: #1c1e21;
+            --muted: #606770;
+            --primary: #1877f2;
+            --primary-dark: #0f5dc2;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        /* Top bar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: var(--card);
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 20px;
+        }
+        .logo-badge {
+            width: 32px; height: 32px;
+            display: grid; place-items: center;
+            background: var(--primary);
+            color: #fff;
+            border-radius: 8px;
+            font-weight: 800;
+        }
+        .search {
+            flex: 1;
+            max-width: 560px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f2f3f5;
+            padding: 8px 12px;
+            border-radius: 999px;
+        }
+        .search input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 14px;
+        }
+        .actions { display: flex; gap: 8px; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 12px;
+            background: #eef2ff;
+            color: var(--primary);
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background .15s ease, transform .02s ease;
+            user-select: none;
+        }
+        .btn:active { transform: translateY(1px); }
+        .btn.primary {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .btn.primary:hover { background: var(--primary-dark); }
+
+        /* Layout */
+        .container {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            gap: 16px;
+            padding: 16px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .sidebar, .feed, .contacts { min-height: calc(100vh - 60px); }
+        .card {
+            background: var(--card);
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            box-shadow: 0 1px 0 rgba(0,0,0,.04);
+        }
+        .sidebar {
+            position: sticky; top: 64px; height: fit-content; align-self: start;
+        }
+        .sidebar .item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; margin: 6px; cursor: pointer; }
+        .sidebar .item:hover { background: #f3f4f6; }
+        .avatar { width: 36px; height: 36px; border-radius: 999px; background: #c7d2fe; display: grid; place-items: center; color: #3730a3; font-weight: 700; }
+
+        .composer { padding: 12px; display: grid; grid-template-columns: 48px 1fr; gap: 12px; }
+        .composer textarea { resize: vertical; min-height: 60px; max-height: 200px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font-family: inherit; }
+        .composer .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+
+        .post { padding: 12px; }
+        .post + .post { border-top: 1px solid #f1f5f9; }
+        .post .head { display: flex; align-items: center; gap: 10px; }
+        .post .name { font-weight: 600; }
+        .post .time { color: var(--muted); font-size: 12px; }
+        .post .content { margin: 10px 0; line-height: 1.5; }
+        .post .image { margin-top: 8px; overflow: hidden; border-radius: 10px; border: 1px solid #e5e7eb; }
+        .post .image img { width: 100%; display: block; }
+        .post .actions { display: flex; gap: 8px; margin-top: 8px; }
+
+        .contacts { position: sticky; top: 64px; height: calc(100vh - 64px); }
+        .contacts .title { padding: 12px; font-weight: 600; }
+        .contacts .list { padding: 8px; display: grid; gap: 6px; }
+        .contact { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; cursor: pointer; }
+        .contact:hover { background: #f3f4f6; }
+        .online { width: 8px; height: 8px; background: #22c55e; border-radius: 999px; }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .container { grid-template-columns: 1fr 340px; }
+            .sidebar { display: none; }
+        }
+        @media (max-width: 800px) {
+            .container { grid-template-columns: 1fr; }
+            .contacts { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="logo">
+            <div class="logo-badge">f</div>
+            Mini Facebook
+        </div>
+        <div class="search">
+            <span style="color:#6b7280">🔎</span>
+            <input id="search" placeholder="Ara (kişiler, gönderiler, gruplar)" />
+        </div>
+        <div class="actions">
+            <button class="btn">+ Gönderi</button>
+            <button class="btn">Grup</button>
+            <button class="btn primary">Profil</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <aside class="sidebar card">
+            <div class="item"><div class="avatar">Z</div> <div>Akış</div></div>
+            <div class="item">🌐 Keşfet</div>
+            <div class="item">👥 Arkadaşlar</div>
+            <div class="item">🎥 Videolar</div>
+            <div class="item">🛒 Marketplace</div>
+            <div class="item">🧑‍💼 Gruplar</div>
+            <div class="item">⏱ Anılar</div>
+            <div class="item">⭐ Kaydedilenler</div>
+        </aside>
+
+        <section class="feed">
+            <div class="card" style="margin-bottom: 16px;">
+                <div class="composer">
+                    <div class="avatar">Z</div>
+                    <div>
+                        <textarea id="composerText" placeholder="Aklından neler geçiyor?"></textarea>
+                        <div class="row">
+                            <div style="display:flex; gap:6px; color:#6b7280;">
+                                <span>📷 Fotoğraf</span>
+                                <span>🎥 Canlı</span>
+                                <span>😊 His/Etkinlik</span>
+                            </div>
+                            <button class="btn primary" id="postBtn">Paylaş</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="feedList">
+                <div class="post">
+                    <div class="head">
+                        <div class="avatar">A</div>
+                        <div>
+                            <div class="name">Ayşe Yılmaz</div>
+                            <div class="time">2 saat önce · İstanbul</div>
+                        </div>
+                    </div>
+                    <div class="content">Bugün boğazda harika bir yürüyüş yaptım. Hava şahane! 🌤️</div>
+                    <div class="image"><img src="https://images.unsplash.com/photo-1505765050516-f72dcac9c60e?q=80&w=1200&auto=format&fit=crop" alt="istanbul" /></div>
+                    <div class="actions"><button class="btn">👍 Beğen</button><button class="btn">💬 Yorum</button><button class="btn">↗️ Paylaş</button></div>
+                </div>
+                <div class="post">
+                    <div class="head">
+                        <div class="avatar">M</div>
+                        <div>
+                            <div class="name">Mehmet Demir</div>
+                            <div class="time">Dün · Ankara</div>
+                        </div>
+                    </div>
+                    <div class="content">Yeni projeme başladım. Frontend + Backend tam gaz! 🚀</div>
+                    <div class="actions"><button class="btn">👍 Beğen</button><button class="btn">💬 Yorum</button><button class="btn">↗️ Paylaş</button></div>
+                </div>
+            </div>
+        </section>
+
+        <aside class="contacts card">
+            <div class="title">Kişiler</div>
+            <div class="list" id="contacts">
+                <div class="contact">
+                    <div class="avatar">E</div>
+                    <div>Elif</div>
+                    <div class="online"></div>
+                </div>
+                <div class="contact">
+                    <div class="avatar">C</div>
+                    <div>Can</div>
+                    <div class="online"></div>
+                </div>
+                <div class="contact">
+                    <div class="avatar">S</div>
+                    <div>Selin</div>
+                    <div class="online"></div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        const feedList = document.getElementById('feedList');
+        const postBtn = document.getElementById('postBtn');
+        const composerText = document.getElementById('composerText');
+        const search = document.getElementById('search');
+
+        function createPost(content) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'post';
+            wrapper.innerHTML = `
+                <div class="head">
+                    <div class="avatar">Z</div>
+                    <div>
+                        <div class="name">Sen</div>
+                        <div class="time">şimdi</div>
+                    </div>
+                </div>
+                <div class="content"></div>
+                <div class="actions"><button class="btn">👍 Beğen</button><button class="btn">💬 Yorum</button><button class="btn">↗️ Paylaş</button></div>
+            `;
+            wrapper.querySelector('.content').textContent = content;
+            return wrapper;
+        }
+
+        postBtn.addEventListener('click', () => {
+            const text = composerText.value.trim();
+            if (!text) { composerText.focus(); return; }
+            feedList.prepend(createPost(text));
+            composerText.value = '';
+        });
+
+        search.addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase();
+            const posts = feedList.querySelectorAll('.post');
+            posts.forEach(p => {
+                const content = p.querySelector('.content').textContent.toLowerCase();
+                const name = p.querySelector('.name').textContent.toLowerCase();
+                p.style.display = (content.includes(q) || name.includes(q)) ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>
+
+
